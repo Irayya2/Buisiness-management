@@ -23,6 +23,8 @@ def _serialize(row):
     for k, v in row.items():
         if hasattr(v, 'isoformat'):
             row[k] = v.isoformat()
+    if 'total' in row:
+        row['amount'] = row['total']
     return row
 
 
@@ -108,7 +110,9 @@ def create_invoice():
             data.get('customerId') or data.get('customer_id'),
             data.get('customerName') or data.get('customer_name', ''),
             data.get('customerAddress') or data.get('customer_address', ''),
-            float(data.get('subtotal', 0)), float(data.get('tax', 0)), float(data.get('total', 0)),
+            float(data.get('subtotal') or data.get('total') or data.get('amount') or 0),
+            float(data.get('tax', 0)),
+            float(data.get('total') or data.get('amount') or 0),
             data.get('status', 'pending'),
             data.get('paymentMethod') or data.get('payment_method'),
             branch_id,

@@ -90,21 +90,51 @@ def create_sale():
     data = request.get_json() or {}
     sale_id = f'SALE-{int(__import__("time").time() * 1000)}'
     branch_id = user.get('branch_id') or data.get('branchId') or data.get('branch_id')
+
+    # Support both flat format (productId, quantity, price) and items array
     items = data.get('items', [])
+    if not items and data.get('productId'):
+        items = [{
+            'productId': data.get('productId'),
+            'quantity': int(data.get('quantity', 1)),
+            'price': float(data.get('price', 0)),
+        }]
+
     total = sum(float(i.get('price', 0)) * int(i.get('quantity', 1)) for i in items)
 
     conn = get_db()
     try:
+        # Resolve customer_name from DB if not provided
+        customer_id = data.get('customerId') or data.get('customer_id')
+        customer_name = data.get('customerName') or data.get('customer_name', '')
+        if not customer_name and customer_id:
+            cust_row = query_one(conn, 'SELECT name FROM customers WHERE id = ?', (customer_id,))
+            customer_name = cust_row['name'] if cust_row else ''
+
+        # Resolve salesman_name from users table if not provided
+        salesman_name = data.get('salesmanName') or data.get('salesman_name', '')
+        if not salesman_name:
+            user_row = query_one(conn, 'SELECT username FROM users WHERE id = ?', (user['id'],))
+            salesman_name = user_row['username'] if user_row else ''
+
+        # Resolve product names for items
+        for item in items:
+            if not item.get('name'):
+                pid = item.get('productId') or item.get('product_id')
+                if pid:
+                    prod_row = query_one(conn, 'SELECT name FROM products WHERE id = ?', (pid,))
+                    item['name'] = prod_row['name'] if prod_row else ''
+
         execute(conn, '''
             INSERT INTO sales (id, sales_id, customer_id, customer_name, total, branch_id, salesman_name, created_by)
             VALUES (?,?,?,?,?,?,?,?)
         ''', (
             sale_id,
-            user.get('sales_id') or data.get('salesId') or data.get('sales_id', ''),
-            data.get('customerId') or data.get('customer_id'),
-            data.get('customerName') or data.get('customer_name', ''),
+            claims.get('sales_id', '') or data.get('salesId') or data.get('sales_id', ''),
+            customer_id,
+            customer_name,
             round(total, 2), branch_id,
-            data.get('salesmanName') or data.get('salesman_name', user.get('name', '')),
+            salesman_name,
             user['id'],
         ))
         if items:

@@ -111,6 +111,7 @@ def create_order():
     items = data.get('items', [])
     order_id = f'ORD-{int(__import__("time").time() * 1000)}'
     branch_id = user.get('branch_id') or data.get('branchId') or data.get('branch_id')
+    customer_id = data.get('customerId') or data.get('customer_id')
 
     # Calculate totals
     subtotal = sum(float(i.get('price', 0)) * int(i.get('quantity', 1)) for i in items)
@@ -120,6 +121,12 @@ def create_order():
 
     conn = get_db()
     try:
+        # Resolve customer_name from DB if not provided in payload
+        customer_name = data.get('customerName') or data.get('customer_name', '')
+        if not customer_name and customer_id:
+            cust_row = query_one(conn, 'SELECT name FROM customers WHERE id = ?', (customer_id,))
+            customer_name = cust_row['name'] if cust_row else ''
+
         execute(conn, '''
             INSERT INTO orders
               (id, order_number, customer_id, customer_name,
@@ -127,8 +134,8 @@ def create_order():
             VALUES (?,?,?,?,?,?,?,?,?,?)
         ''', (
             order_id, order_id,
-            data.get('customerId') or data.get('customer_id'),
-            data.get('customerName') or data.get('customer_name', ''),
+            customer_id,
+            customer_name,
             subtotal, tax, total,
             data.get('status', 'pending'),
             branch_id, user['id'],
@@ -180,9 +187,62 @@ def update_order(order_id):
             return jsonify({'error': 'Access denied'}), 403
 
         data = request.get_json() or {}
-        execute(conn, '''
-            UPDATE orders SET status=? WHERE id=?
-        ''', (data.get('status', order['status']), order_id))
+        new_items = data.get('items', [])
+
+        # If items are provided, do a full order update (items + totals + stock)
+        if new_items:
+            # 1. Restore stock from old items
+            old_items = query_all(conn, 'SELECT * FROM order_items WHERE order_id = ?', (order_id,))
+            for item in old_items:
+                pid = item.get('product_id')
+                qty = item.get('quantity', 0)
+                if pid and qty:
+                    execute(conn, 'UPDATE products SET stock = stock + ? WHERE id = ?', (qty, pid))
+
+            # 2. Delete old items
+            execute(conn, 'DELETE FROM order_items WHERE order_id = ?', (order_id,))
+
+            # 3. Insert new items and deduct stock
+            execute_many(conn, '''
+                INSERT INTO order_items (order_id, product_id, name, quantity, price)
+                VALUES (?,?,?,?,?)
+            ''', [
+                (order_id, i.get('productId') or i.get('product_id'),
+                 i.get('name', ''), int(i.get('quantity', 1)), float(i.get('price', 0)))
+                for i in new_items
+            ])
+
+            for item in new_items:
+                pid = item.get('productId') or item.get('product_id')
+                qty = int(item.get('quantity', 1))
+                if pid:
+                    execute(conn, 'UPDATE products SET stock = stock - ? WHERE id = ?', (qty, pid))
+
+            # 4. Recalculate totals
+            subtotal = sum(float(i.get('price', 0)) * int(i.get('quantity', 1)) for i in new_items)
+            tax = round(subtotal * 0.1, 2)
+            total = round(subtotal + tax, 2)
+            subtotal = round(subtotal, 2)
+
+            # 5. Resolve customer name
+            customer_id = data.get('customerId') or data.get('customer_id') or order.get('customer_id')
+            customer_name = data.get('customerName') or data.get('customer_name', '')
+            if not customer_name and customer_id:
+                cust_row = query_one(conn, 'SELECT name FROM customers WHERE id = ?', (customer_id,))
+                customer_name = cust_row['name'] if cust_row else order.get('customer_name', '')
+
+            execute(conn, '''
+                UPDATE orders SET customer_id=?, customer_name=?, subtotal=?, tax=?, total=?, status=?
+                WHERE id=?
+            ''', (
+                customer_id, customer_name, subtotal, tax, total,
+                data.get('status', order['status']), order_id
+            ))
+        else:
+            # Status-only update
+            execute(conn, 'UPDATE orders SET status=? WHERE id=?',
+                    (data.get('status', order['status']), order_id))
+
         conn.commit()
         updated = query_one(conn, 'SELECT * FROM orders WHERE id = ?', (order_id,))
         updated['items'] = query_all(conn, 'SELECT * FROM order_items WHERE order_id = ?', (order_id,))
@@ -211,8 +271,17 @@ def delete_order(order_id):
         if order.get('branch_id') and order['branch_id'] not in accessible:
             return jsonify({'error': 'Access denied'}), 403
 
+        # Restore product stock before deleting
+        items = query_all(conn, 'SELECT * FROM order_items WHERE order_id = ?', (order_id,))
+        for item in items:
+            pid = item.get('product_id')
+            qty = item.get('quantity', 0)
+            if pid and qty:
+                execute(conn, 'UPDATE products SET stock = stock + ? WHERE id = ?', (qty, pid))
+
+        execute(conn, 'DELETE FROM order_items WHERE order_id = ?', (order_id,))
         execute(conn, 'DELETE FROM orders WHERE id = ?', (order_id,))
         conn.commit()
-        return jsonify({'message': 'Order deleted'}), 200
+        return jsonify({'message': 'Order deleted, stock restored'}), 200
     finally:
         conn.close()

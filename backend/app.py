@@ -1,52 +1,51 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 
 from config import Config
 
+
 def create_app():
     app = Flask(__name__)
 
     # ── CORS ─────────────────────────────────────────────────────────────────
-    # Allow origins from CORS_ORIGINS env-var (comma-separated).
-    # supports_credentials=True lets the browser send cookies / Authorization.
+    # Placed immediately after app init.
+    # resources={r"/*": ...} ensures ALL routes (including blueprints) are
+    # covered.  "origins": "*" is the simplest fix that works with every
+    # Vercel preview-deploy URL (*.vercel.app).
+    # supports_credentials=True allows Authorization / cookie headers.
     CORS(
         app,
-        origins=Config.CORS_ORIGINS,
+        resources={r"/*": {"origins": "*"}},
         supports_credentials=True,
-        allow_headers=['Content-Type', 'Authorization'],
-        methods=['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     )
 
-    # Safety-net: guarantee CORS headers appear even on error responses
+    # Safety-net: guarantee CORS headers appear even on error / 404 responses
     @app.after_request
     def add_cors_headers(response):
-        origin = None
-        from flask import request as req
-        req_origin = req.headers.get('Origin', '')
-        # Check if request origin matches any allowed origin
-        for allowed in Config.CORS_ORIGINS:
-            if allowed == '*' or req_origin == allowed:
-                origin = req_origin
-                break
-        if origin:
-            response.headers['Access-Control-Allow-Origin'] = origin
-            response.headers['Access-Control-Allow-Credentials'] = 'true'
-            response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
-            response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
+        response.headers['Access-Control-Allow-Origin'] = request.headers.get('Origin', '*')
+        response.headers['Access-Control-Allow-Credentials'] = 'true'
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization'
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
         return response
 
-    @app.route("/")
-    def home():
-        return "Backend is running 🚀"
-        
+    # ── Config ───────────────────────────────────────────────────────────────
     app.config['JWT_SECRET_KEY'] = Config.JWT_SECRET_KEY
     app.config['JWT_ACCESS_TOKEN_EXPIRES'] = Config.JWT_ACCESS_TOKEN_EXPIRES
     app.config['DEBUG'] = Config.DEBUG
 
-    # JWT
+    # ── JWT ───────────────────────────────────────────────────────────────────
     JWTManager(app)
+
+    # ── Health / debug routes ────────────────────────────────────────────────
+    @app.route("/")
+    def home():
+        return "Backend is running 🚀"
+
+    @app.route("/api/test", methods=["GET"])
+    def api_test():
+        return jsonify({"message": "API working ✅"})
 
     # ── Register blueprints ──────────────────────────────────────────────────
     from routes.auth        import auth_bp
@@ -78,7 +77,12 @@ def create_app():
     return app
 
 
+# ── Module-level app instance ────────────────────────────────────────────────
+# Gunicorn discovers this via:  gunicorn app:app
+# This is CRITICAL for Render deployment.
+app = create_app()
+
+
 if __name__ == '__main__':
-    app = create_app()
     port = int(os.environ.get("PORT", 5001))
     app.run(host='0.0.0.0', port=port, debug=Config.DEBUG)

@@ -163,8 +163,8 @@ export const analyticsAPI = {
     // for users without VIEW_ANALYTICS permissions, avoiding 403 console spams
     const [stats, revenue, topProducts] = await Promise.all([
       safeGetIfPermitted('/dashboard/stats', PERMISSIONS.VIEW_DASHBOARD, {}),
-      safeGetIfPermitted('/analytics/revenue', PERMISSIONS.VIEW_ANALYTICS, []),
-      safeGetIfPermitted('/analytics/top-products', PERMISSIONS.VIEW_ANALYTICS, []),
+      safeGetIfPermitted('/analytics/revenue', PERMISSIONS.VIEW_DASHBOARD, []),
+      safeGetIfPermitted('/analytics/top-products', PERMISSIONS.VIEW_DASHBOARD, []),
     ]);
     return {
       ...stats,

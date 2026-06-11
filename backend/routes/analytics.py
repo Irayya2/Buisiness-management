@@ -20,7 +20,7 @@ def _user_from_jwt(claims, uid):
 def revenue_trend():
     claims = get_jwt()
     user = _user_from_jwt(claims, get_jwt_identity())
-    if not has_permission(user, PERMISSIONS.VIEW_ANALYTICS):
+    if not (has_permission(user, PERMISSIONS.VIEW_ANALYTICS) or has_permission(user, PERMISSIONS.VIEW_DASHBOARD)):
         return jsonify({'error': 'Permission denied'}), 403
 
     conn = get_db()
@@ -50,7 +50,7 @@ def revenue_trend():
 def top_products():
     claims = get_jwt()
     user = _user_from_jwt(claims, get_jwt_identity())
-    if not has_permission(user, PERMISSIONS.VIEW_ANALYTICS):
+    if not (has_permission(user, PERMISSIONS.VIEW_ANALYTICS) or has_permission(user, PERMISSIONS.VIEW_DASHBOARD)):
         return jsonify({'error': 'Permission denied'}), 403
 
     conn = get_db()

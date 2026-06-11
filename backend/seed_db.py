@@ -18,14 +18,14 @@ from config import Config
 
 # ── Passwords ─────────────────────────────────────────────────────────────────
 USERS = [
-    ('user-1', 'director',    'director@company.com',    'director123',    'director',        'Director',        None,       None,        None),
-    ('user-2', 'assistant',   'assistant@company.com',   'assistant123',   'assistant',       'Assistant',       None,       None,        None),
-    ('user-3', 'clusterhead', 'clusterhead@company.com', 'cluster123',     'cluster_head',    'Cluster Head',    None,       'cluster-1', None),
-    ('user-4', 'clustermgr',  'clustermgr@company.com',  'clustermgr123',  'cluster_manager', 'Cluster Manager', None,       'cluster-1', None),
-    ('user-5', 'branchmgr',   'branchmgr@company.com',   'branchmgr123',   'branch_manager',  'Branch Manager',  'branch-1', 'cluster-1', None),
-    ('user-6', 'billing',     'billing@company.com',     'billing123',     'billing_staff',   'Billing Staff',   'branch-1', 'cluster-1', None),
-    ('user-7', 'salesman',    'salesman@company.com',    'sales123',       'salesman',        'Salesman',        'branch-1', 'cluster-1', 'SALES-001'),
-    ('user-8', 'accountant',  'accountant@company.com',  'account123',     'accountant',      'Accountant',      'branch-1', 'cluster-1', None),
+    ('user-1', 'directordirector',      'director@company.com',    'directordirector',      'director',        'Director',        None,       None,        None),
+    ('user-2', 'assistantassistant',    'assistant@company.com',   'assistantassistant',    'assistant',       'Assistant',       None,       None,        None),
+    ('user-3', 'clusterheadclusterhead','clusterhead@company.com', 'clusterheadclusterhead','cluster_head',    'Cluster Head',    None,       'cluster-1', None),
+    ('user-4', 'clustermgrclustermgr',  'clustermgr@company.com',  'clustermgrclustermgr',  'cluster_manager', 'Cluster Manager', None,       'cluster-1', None),
+    ('user-5', 'branchmgrbranchmgr',    'branchmgr@company.com',   'branchmgrbranchmgr',    'branch_manager',  'Branch Manager',  'branch-1', 'cluster-1', None),
+    ('user-6', 'billingbilling',        'billing@company.com',     'billingbilling',        'billing_staff',   'Billing Staff',   'branch-1', 'cluster-1', None),
+    ('user-7', 'salesmansalesman',      'salesman@company.com',    'salesmansalesman',      'salesman',        'Salesman',        'branch-1', 'cluster-1', 'SALES-001'),
+    ('user-8', 'accountantaccountant',  'accountant@company.com',  'accountantaccountant',  'accountant',      'Accountant',      'branch-1', 'cluster-1', None),
 ]
 
 USER_ACCESSIBLE_BRANCHES = [

@@ -102,13 +102,13 @@ const Dashboard = () => {
   }, [stats]);
 
   const recentTransactions = useMemo(() => {
-    const sorted = [...orders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const sorted = [...orders].sort((a, b) => new Date(b.created_at || b.createdAt) - new Date(a.created_at || a.createdAt));
     const filtered = sorted.filter(o => {
       const q = txSearch.trim().toLowerCase();
       const matchesQuery = !q
         ? true
-        : (o.orderNumber || '').toLowerCase().includes(q) ||
-          (o.customerName || '').toLowerCase().includes(q);
+        : (o.order_number || o.orderNumber || '').toLowerCase().includes(q) ||
+          (o.customer_name || o.customerName || '').toLowerCase().includes(q);
       const matchesStatus = txStatus === 'all' ? true : o.status === txStatus;
       return matchesQuery && matchesStatus;
     });
@@ -412,13 +412,13 @@ const Dashboard = () => {
                   <tbody>
                     {recentTransactions.rows.map((o) => (
                       <tr key={o.id}>
-                        <td className="mono">{o.orderNumber}</td>
-                        <td>{o.customerName || '—'}</td>
+                        <td className="mono">{o.order_number || o.orderNumber || '—'}</td>
+                        <td>{o.customer_name || o.customerName || '—'}</td>
                         <td>
                           <span className={`status-pill status-${o.status}`}>{o.status}</span>
                         </td>
                         <td className="right">₹{(parseFloat(o.total) || 0).toFixed(2)}</td>
-                        <td>{o.createdAt ? safeDate(o.createdAt, 'MMM dd, yyyy') : '—'}</td>
+                        <td>{safeDate(o.created_at || o.createdAt, 'MMM dd, yyyy') || '—'}</td>
                         <td className="right">
                           <button className="btn btn-secondary" type="button" onClick={() => navigate('/orders')}>
                             Open

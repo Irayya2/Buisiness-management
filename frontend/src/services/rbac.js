@@ -340,6 +340,9 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.EDIT_ORDERS,
     // Products (view-only — needs to see catalog)
     PERMISSIONS.VIEW_PRODUCTS,
+    PERMISSIONS.CREATE_PRODUCTS,
+    PERMISSIONS.EDIT_PRODUCTS,
+    PERMISSIONS.DELETE_PRODUCTS,
     // Customers (view + create/edit — manages customer relationships)
     PERMISSIONS.VIEW_CUSTOMERS,
     PERMISSIONS.CREATE_CUSTOMERS,
